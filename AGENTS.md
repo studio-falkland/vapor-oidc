@@ -6,6 +6,10 @@ A small OpenID Connect Relying Party library for Vapor 5. It implements the
 Authorization Code Flow with PKCE `S256` and stores the login against whatever
 user model the application chooses. It does not depend on Fluent.
 
+The package also ships `VaporOIDCMock`, a development-only mock provider that
+lets you sign in with any username, email, and arbitrary userinfo claims. It is
+never allowed in the production environment.
+
 ## Primary reference
 
 **OpenID Connect Basic Client Implementer's Guide 1.0**
@@ -24,10 +28,20 @@ normative specs win:
 
 ## Architecture
 
-- Products: `VaporOIDCCore` (depends on Vapor only for `URLEncodedFormEncoder`)
-  and `VaporOIDC` (Vapor adapter, re-exports the core).
+- Products: `VaporOIDCCore` (depends on Vapor only for `URLEncodedFormEncoder`),
+  `VaporOIDC` (Vapor adapter, re-exports the core), and `VaporOIDCMock`
+  (development-only mock provider).
 - `OIDCProvider` is the protocol. `OIDCClient` is the production actor.
   `FakeOIDCProvider` and `MockOIDCHTTPClient` live in `Testing/`.
+- `VaporOIDCMock` mounts discovery, JWKS, authorization, token, and UserInfo
+  routes. It accepts any client ID and secret, does not validate PKCE or
+  redirect URIs, and stores no server-side state. The login form accepts
+  arbitrary userinfo JSON and persists it in `localStorage`. Use
+  `app.registerMockOIDC(issuer:)` to mount it, or register `MockOIDCServer`
+  yourself as a `RouteCollection` with `app.grouped(...).register(collection:)`.
+  It only mounts the mock; configure the `OIDC` holder separately with the same
+  issuer. Its initializer throws `MockOIDCError.productionNotAllowed` in
+  `.production`.
 - `OIDC<User>` owns the provider, resolver, state store, session, and routes.
 - `OIDCUserResolver<User>` is the only user-model hook: `resolve` on login,
   `restore` from `OIDCSubject` on subsequent requests.
@@ -96,6 +110,7 @@ xcrun llvm-cov report \
   -instr-profile .build/debug/codecov/default.profdata \
   -object .build/debug/VaporOIDCCoreTests.xctest/Contents/MacOS/VaporOIDCCoreTests \
   -object .build/debug/VaporOIDCTests.xctest/Contents/MacOS/VaporOIDCTests \
+  -object .build/debug/VaporOIDCMockTests.xctest/Contents/MacOS/VaporOIDCMockTests \
   -ignore-filename-regex '(^|/)(Tests|\.build)/'
 ```
 
@@ -122,3 +137,7 @@ Out of scope: implicit/hybrid flows, ROPC, `max_age`/`auth_time`/`acr`,
 `prompt=none`, the `claims` parameter, JAR/PAR, DPoP/mTLS, back-channel and
 front-channel logout, dynamic client registration, native and browser-based
 client profiles, and automatic token refresh.
+
+The mock provider is intentionally outside the security invariants above. It is
+a development convenience, not a conforming OpenID Provider, and must never be
+exposed outside a developer machine.

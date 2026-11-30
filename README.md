@@ -76,6 +76,46 @@ The holder registers:
 | `GET` | `/auth/callback` | Handles the authorization response |
 | `POST` | `/auth/logout` | Clears the session and starts RP-initiated logout |
 
+## Development mock login
+
+`VaporOIDCMock` adds a development-only OpenID Connect provider. It accepts any
+client ID, secret, username, email, and optional userinfo JSON, and refuses to
+run in production.
+
+```swift
+import VaporOIDC
+import VaporOIDCMock
+
+let issuer = try app.configReader.requiredString(forKey: "oidc.issuer")
+let redirectURI = try app.configReader.requiredString(forKey: "oidc.redirectURI")
+
+let configuration = OIDCConfiguration(
+    issuer: URL(string: issuer)!,
+    clientID: try app.configReader.requiredString(forKey: "oidc.clientID"),
+    clientSecret: app.configReader.string(
+        forKey: "oidc.clientSecret",
+        isSecret: true
+    ),
+    redirectURI: URL(string: redirectURI)!,
+    requireHTTPS: app.environment != .production
+)
+
+if app.environment != .production {
+    try await app.registerMockOIDC(issuer: configuration.issuer)
+}
+
+let oidc = app.oidc(configuration: configuration, resolver: resolver)
+```
+
+`registerMockOIDC(issuer:)` only mounts the mock under the issuer's path. The
+`OIDC` holder is configured the same way as production, so the resolver and
+registration code are shared. Set `requireHTTPS` to `false` for local HTTP; the
+example uses `app.environment != .production`.
+
+The login form asks for a username and email. The optional "Advanced" section
+accepts arbitrary userinfo JSON, which is merged into `OIDCIdentity.claims`. The
+form remembers the last values in `localStorage`.
+
 ## Protecting routes
 
 `oidc.sessionAuthenticator` logs the user into Vapor's request authentication

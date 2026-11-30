@@ -24,6 +24,23 @@ public struct OIDCTokenResponse: Codable, Sendable {
     /// The granted scope, when returned.
     public let scope: String?
 
+    /// Creates a token response.
+    public init(
+        accessToken: String,
+        tokenType: String,
+        expiresIn: Int? = nil,
+        refreshToken: String? = nil,
+        idToken: String? = nil,
+        scope: String? = nil
+    ) {
+        self.accessToken = accessToken
+        self.tokenType = tokenType
+        self.expiresIn = expiresIn
+        self.refreshToken = refreshToken
+        self.idToken = idToken
+        self.scope = scope
+    }
+
     enum CodingKeys: String, CodingKey {
         case accessToken = "access_token"
         case tokenType = "token_type"
