@@ -93,11 +93,8 @@ struct MockOIDCServerTests {
                 #expect(jwks.keys.count == 1)
 
                 // The JWKS must not contain the private key.
-                let json = try #require(
-                    try JSONSerialization.jsonObject(with: data) as? [String: Any]
-                )
-                let keys = try #require(json["keys"] as? [[String: Any]])
-                #expect(keys.first?["d"] == nil)
+                let raw = try JSONDecoder().decode(RawJWKS.self, from: data)
+                #expect(raw.keys.first?.d == nil)
             }
         }
     }
@@ -235,6 +232,14 @@ struct MockOIDCServerTests {
     }
 
     // MARK: - Helpers
+
+    private struct RawJWKS: Decodable {
+        let keys: [RawJWK]
+    }
+
+    private struct RawJWK: Decodable {
+        let d: String?
+    }
 
     private func authorizePath() -> String {
         var components = URLComponents()
