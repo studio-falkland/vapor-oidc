@@ -120,12 +120,9 @@ public struct MockOIDCServer: Sendable, RouteCollection {
         let scope = request.query[String.self, at: "scope"]
             .flatMap { $0.isEmpty ? nil : $0 } ?? "openid email profile"
 
-        let username = form.username?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let email = form.email?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let userinfoText = form.userinfo?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let username = form.username ?? ""
+        let email = form.email ?? ""
+        let userinfoText = form.userinfo ?? ""
 
         // Parse the optional arbitrary userinfo JSON.
         var claims = OIDCClaims()
